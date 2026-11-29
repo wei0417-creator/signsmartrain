@@ -97,13 +97,69 @@
           <input id="photoInput" type="file" accept="image/*" multiple class="hidden" onchange="handlePhotoSelect(event)" />
         </label>
 
-        <!-- 照片預覽區 -->
         <div id="photoPreviewGrid" class="grid grid-cols-3 gap-3 mt-4"></div>
+      </div>
+
+      <!-- 5. 場域問題與單位回饋紀錄卡片 -->
+      <div class="bg-white rounded-xl shadow-sm p-5 border border-slate-200 space-y-4">
+        <div>
+          <h3 class="font-bold text-base text-slate-800">5. 場域問題與單位回饋紀錄（選填）</h3>
+          <p class="text-xs text-slate-500 mt-0.5">記錄當日設備/網路/流程異常，或機構窗口與照服員之反應意見</p>
+        </div>
+
+        <!-- 快速問題分類標籤 -->
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-2">場域問題類型（可複選，無異常免勾選）</label>
+          <div class="flex flex-wrap gap-2" id="issueTagGroup">
+            <label class="cursor-pointer">
+              <input type="checkbox" value="設備/硬體異常" class="peer hidden issue-checkbox">
+              <span class="inline-block px-3 py-1.5 rounded-full text-xs font-medium border border-slate-300 bg-slate-50 text-slate-600 peer-checked:bg-amber-600 peer-checked:text-white peer-checked:border-amber-600 transition">
+                設備/硬體異常
+              </span>
+            </label>
+            <label class="cursor-pointer">
+              <input type="checkbox" value="網路/系統操作" class="peer hidden issue-checkbox">
+              <span class="inline-block px-3 py-1.5 rounded-full text-xs font-medium border border-slate-300 bg-slate-50 text-slate-600 peer-checked:bg-amber-600 peer-checked:text-white peer-checked:border-amber-600 transition">
+                網路/系統操作
+              </span>
+            </label>
+            <label class="cursor-pointer">
+              <input type="checkbox" value="人力/時間配合" class="peer hidden issue-checkbox">
+              <span class="inline-block px-3 py-1.5 rounded-full text-xs font-medium border border-slate-300 bg-slate-50 text-slate-600 peer-checked:bg-amber-600 peer-checked:text-white peer-checked:border-amber-600 transition">
+                人力/時間配合
+              </span>
+            </label>
+            <label class="cursor-pointer">
+              <input type="checkbox" value="住民適應狀況" class="peer hidden issue-checkbox">
+              <span class="inline-block px-3 py-1.5 rounded-full text-xs font-medium border border-slate-300 bg-slate-50 text-slate-600 peer-checked:bg-amber-600 peer-checked:text-white peer-checked:border-amber-600 transition">
+                住民適應狀況
+              </span>
+            </label>
+            <label class="cursor-pointer">
+              <input type="checkbox" value="其他現場狀況" class="peer hidden issue-checkbox">
+              <span class="inline-block px-3 py-1.5 rounded-full text-xs font-medium border border-slate-300 bg-slate-50 text-slate-600 peer-checked:bg-amber-600 peer-checked:text-white peer-checked:border-amber-600 transition">
+                其他現場狀況
+              </span>
+            </label>
+          </div>
+        </div>
+
+        <!-- 場域遇到問題說明 -->
+        <div>
+          <label class="block text-sm font-medium text-slate-700 mb-1">場域遇到問題說明</label>
+          <textarea id="issueDetail" rows="2" placeholder="請簡述現場遇到的困難、設備狀況或需協助排除之問題（無則免填）" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500"></textarea>
+        </div>
+
+        <!-- 單位回饋與建議 -->
+        <div>
+          <label class="block text-sm font-medium text-slate-700 mb-1">機構單位回饋與建議</label>
+          <textarea id="unitFeedback" rows="2" placeholder="請記錄機構主任、護理長、照服員或住民對活動的反饋與建議（無則免填）" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500"></textarea>
+        </div>
       </div>
 
       <!-- 送出按鈕 -->
       <button onclick="submitForm()" id="submitBtn" class="w-full bg-teal-600 hover:bg-teal-700 text-white font-bold py-3.5 rounded-xl shadow-lg text-base transition">
-        確認提交本日點名與照片
+        確認提交本日點名、照片與回饋
       </button>
 
       <!-- 近期提交紀錄 -->
@@ -125,10 +181,8 @@
   </div>
 
 <script>
-// ================= 已綁定您的 GAS 網頁應用程式 URL =================
 const GAS_API_URL = 'https://script.google.com/macros/s/AKfycbxg1x_vkj-OnatNclw-ue9BmYvVqS7CJD7WXN2V_AbWN0tbdOzx-2V2uhMYiX2rTLrX2w/exec';
 
-// ================= 24家機構與住民完整名單（已從附檔清洗匯入） =================
 const INSTITUTIONS = [
   { id: 1, name: "財團法人屏東縣私立椰子園老人養護之家", contact: "簡鈺純副主任", residents: ["張邱0妹", "洪0秋", "姚陳0枝", "黃0金", "楊0妹", "陳賴0妹"] },
   { id: 2, name: "財團法人屏東縣私立聖欣老人養護中心", contact: "行政邱京晶", residents: ["張新松", "鄭兆琦", "陳澤榮", "江陳敏", "陳絹", "陳連娣"] },
@@ -160,7 +214,6 @@ const ABSENT_REASONS = ["身體不適/就醫", "家屬帶回/外出", "住院中
 let currentUser = null;
 let compressedPhotos = [];
 
-// 登入流程（自動將帳號轉小寫，避免手機首字大寫導致失敗）
 async function login() {
   const username = document.getElementById('username').value.trim().toLowerCase();
   const password = document.getElementById('password').value.trim();
@@ -195,7 +248,6 @@ function logout() {
   document.getElementById('loginSection').classList.remove('hidden');
 }
 
-// 初始化主畫面
 function initDashboard() {
   document.getElementById('loginSection').classList.add('hidden');
   document.getElementById('mainSection').classList.remove('hidden');
@@ -226,7 +278,6 @@ function initDashboard() {
   onInstitutionChange();
 }
 
-// 日期檢核：11/23 ~ 1/15 且必須為週一至週五
 function validateDate() {
   const dateStr = document.getElementById('attendanceDate').value;
   const warningEl = document.getElementById('dateWarning');
@@ -260,7 +311,6 @@ function validateDate() {
   return true;
 }
 
-// 切換機構時渲染住民名單
 function onInstitutionChange() {
   const instId = Number(document.getElementById('institutionSelect').value);
   const inst = INSTITUTIONS.find(i => i.id === instId);
@@ -309,6 +359,7 @@ function onInstitutionChange() {
     listEl.appendChild(card);
   });
 
+  clearFeedbackFields();
   loadHistory();
 }
 
@@ -344,6 +395,12 @@ function markAllPresent() {
       toggleReason(idx, false);
     }
   });
+}
+
+function clearFeedbackFields() {
+  document.querySelectorAll('.issue-checkbox').forEach(cb => cb.checked = false);
+  document.getElementById('issueDetail').value = '';
+  document.getElementById('unitFeedback').value = '';
 }
 
 async function handlePhotoSelect(event) {
@@ -441,9 +498,15 @@ async function submitForm() {
     return;
   }
 
-  if (!confirm(`確認提交【${inst.name}】${dateStr} 的點名紀錄嗎？`)) return;
+  // 收集場域問題與單位回饋
+  const selectedTags = Array.from(document.querySelectorAll('.issue-checkbox:checked')).map(cb => cb.value);
+  const issueTags = selectedTags.length > 0 ? selectedTags.join('、') : '無異常';
+  const issueDetail = document.getElementById('issueDetail').value.trim();
+  const unitFeedback = document.getElementById('unitFeedback').value.trim();
 
-  showLoading('正在上傳照片與點名資料至雲端，請勿關閉視窗...');
+  if (!confirm(`確認提交【${inst.name}】${dateStr} 的點名、照片與回饋紀錄嗎？`)) return;
+
+  showLoading('正在上傳照片、點名與回饋資料至雲端，請勿關閉視窗...');
   try {
     const res = await fetch(GAS_API_URL, {
       method: 'POST',
@@ -455,7 +518,10 @@ async function submitForm() {
         weekday,
         staffName: currentUser.name,
         records,
-        photos: compressedPhotos
+        photos: compressedPhotos,
+        issueTags,
+        issueDetail,
+        unitFeedback
       })
     });
     const data = await res.json();
@@ -465,6 +531,7 @@ async function submitForm() {
       alert('✅ ' + data.message);
       compressedPhotos = [];
       renderPhotoPreviews();
+      clearFeedbackFields();
       loadHistory();
     } else {
       alert('❌ 提交失敗：' + data.message);
@@ -492,6 +559,7 @@ async function loadHistory() {
           <div>
             <span class="font-bold text-slate-700">${h.date} (${h.weekday})</span>
             <span class="text-xs text-slate-500 ml-2">填報：${h.staff}</span>
+            ${h.hasFeedback ? `<span class="ml-1.5 text-[10px] bg-amber-100 text-amber-800 px-1.5 py-0.5 rounded font-medium">含問題/回饋</span>` : ''}
             <div class="text-xs mt-0.5">
               <span class="text-emerald-700 font-medium">出席 ${h.attendCount} 人</span> / 
               <span class="text-rose-600 font-medium">未出席 ${h.absentCount} 人</span>
